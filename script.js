@@ -7,36 +7,40 @@ let history = [];
 
 // Ürün listesi (örnek, 30 ürün)
 const products = [
-  {id:1, name:'Laptop', price:500, stock:5},
-  {id:2, name:'Telefon', price:300, stock:10},
-  {id:3, name:'Kulaklık', price:50, stock:15},
-  {id:4, name:'Saat', price:150, stock:8},
-  {id:5, name:'Tablet', price:250, stock:7},
-  {id:6, name:'Mouse', price:30, stock:20},
-  {id:7, name:'Keyboard', price:45, stock:18},
-  {id:8, name:'Monitör', price:400, stock:6},
-  {id:9, name:'USB Bellek', price:20, stock:25},
-  {id:10, name:'Hard Disk', price:80, stock:12},
-  {id:11, name:'Grafik Kartı', price:700, stock:3},
-  {id:12, name:'RAM', price:90, stock:10},
-  {id:13, name:'Anakart', price:350, stock:5},
-  {id:14, name:'Power Supply', price:120, stock:7},
-  {id:15, name:'Soğutucu', price:60, stock:9},
-  {id:16, name:'Webcam', price:40, stock:15},
-  {id:17, name:'Hoparlör', price:70, stock:12},
-  {id:18, name:'Printer', price:200, stock:6},
-  {id:19, name:'Scanner', price:180, stock:5},
-  {id:20, name:'Router', price:90, stock:10},
-  {id:21, name:'Modem', price:85, stock:8},
-  {id:22, name:'Joystick', price:50, stock:14},
-  {id:23, name:'Gamepad', price:60, stock:12},
-  {id:24, name:'VR Set', price:800, stock:2},
-  {id:25, name:'SSD', price:120, stock:10},
-  {id:26, name:'MicroSD', price:25, stock:20},
-  {id:27, name:'Ethernet Kablo', price:10, stock:30},
-  {id:28, name:'HDMI Kablo', price:15, stock:25},
-  {id:29, name:'Docking Station', price:150, stock:7},
-  {id:30, name:'Lightning Kablo', price:20, stock:22},
+  {id:1, name:'Doritos Peynirli', price:85, stock:5},
+  {id:2, name:'Pringles', price:130, stock:5},
+  {id:3, name:'Lays Baharatlı', price:85, stock:5},
+  {id:4, name:'Ruffels Ketçaplı', price:85, stock:5},
+  {id:5, name:'Ruffels Peynirli', price:85, stock:5},
+  {id:6, name:'Coca Cola', price:80, stock:10},
+  {id:7, name:'Halley Bisküvi', price:50, stock:15},
+  {id:8, name:'5 li Noodle', price:150, stock:8},
+  {id:9, name:'Noodle', price:35, stock:7},
+  {id:10, name:'0.5 Su', price:30, stock:20},
+  {id:11, name:'Ekmek', price:15, stock:18},
+  {id:12, name:'10 Lt. Su', price:120, stock:6},
+  {id:13, name:'Gofret', price:20, stock:25},
+  {id:14, name:'Soda', price:30, stock:12},
+  {id:15, name:'Ice Tea Şeftali', price:50, stock:3},
+  {id:16, name:'Çikolatalı Kek', price:25, stock:10},
+  {id:17, name:'Limonlu Kek', price:25, stock:5},
+  {id:18, name:'Çilekli Kek', price:25, stock:7},
+  {id:19, name:'Mayonez', price:60, stock:9},
+  {id:20, name:'Ketçap', price:40, stock:15},
+  {id:21, name:'Ranch Sos', price:70, stock:12},
+  {id:22, name:'Barbekü Sos', price:70, stock:6},
+  {id:23, name:'Fanta', price:75, stock:5},
+  {id:24, name:'Pepsi', price:90, stock:10},
+  {id:25, name:'M&M', price:85, stock:8},
+  {id:26, name:'KitKat', price:50, stock:14},
+  {id:27, name:'Haribo', price:60, stock:12},
+  {id:28, name:'Milka Sade', price:100, stock:2},
+  {id:29, name:'Milka Oreolu', price:120, stock:10},
+  {id:30, name:'Red Bull', price:100, stock:20},
+  {id:31, name:'Cappy Portakal Suyu', price:65, stock:30},
+  {id:32, name:'Monster Enerji İçeceği', price:75, stock:25},
+  {id:33, name:'Schweppes', price:150, stock:7},
+  {id:34, name:'Ice Tea Limonlu', price:50, stock:22},
 ];
 
 // -------------------------
@@ -176,6 +180,28 @@ function showMessage(msg) {
   // Basit uyarı; istersen Bootstrap toast veya modal yaparım
   alert(msg);
 }
+
+
+        // -------------------------
+// MESAJ ALANI
+// -------------------------
+const messageEl = document.createElement('div');
+messageEl.className = 'alert alert-warning position-fixed top-0 start-50 translate-middle-x mt-3';
+messageEl.style.display = 'none';
+messageEl.style.zIndex = 9999;
+document.body.appendChild(messageEl);
+
+function showMessage(msg, type='warning') {
+  messageEl.textContent = msg;
+  messageEl.className = `alert alert-${type} position-fixed top-0 start-50 translate-middle-x mt-3`;
+  messageEl.style.display = 'block';
+  setTimeout(() => {
+    messageEl.style.display = 'none';
+  }, 2000);
+}
+
+
+
 
 // -------------------------
 // Eventler
