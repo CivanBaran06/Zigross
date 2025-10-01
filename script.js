@@ -1,9 +1,11 @@
-// Sistemi her girişte sıfırla
+// -------------------------
+// GLOBAL
+// -------------------------
 let balance = 0;
 let cart = [];
 let history = [];
 
-// 30+ ürün
+// Ürün listesi (örnek, 30 ürün)
 const products = [
   {id:1, name:'Laptop', price:500, stock:5},
   {id:2, name:'Telefon', price:300, stock:10},
@@ -37,68 +39,78 @@ const products = [
   {id:30, name:'Lightning Kablo', price:20, stock:22},
 ];
 
-// DOM elemanları
+// -------------------------
+// DOM
+// -------------------------
 const balanceEl = document.getElementById('balance');
 const productList = document.getElementById('product-list');
 const cartList = document.getElementById('cart-list');
 const cartTotalEl = document.getElementById('cart-total');
 const historyList = document.getElementById('history-list');
 const checkoutBtn = document.getElementById('checkout-btn');
+const searchInput = document.getElementById('search-input');
+const searchBtn = document.getElementById('search-btn');
 
-// Form elemanları
+const openBalanceBtn = document.getElementById('open-balance-btn');
+const balanceModalEl = document.getElementById('balanceModal');
+const balanceModal = new bootstrap.Modal(balanceModalEl, {keyboard: true});
+
 const addBalanceForm = document.getElementById('add-balance-form');
 const cardNumber = document.getElementById('card-number');
 const cardExpiry = document.getElementById('card-expiry');
 const cardCVV = document.getElementById('card-cvv');
 const balanceAdd = document.getElementById('balance-add');
 
-// Güncelleme fonksiyonları
+// -------------------------
+// Fonksiyonlar
+// -------------------------
 function updateBalance() {
   balanceEl.textContent = balance + '₺';
 }
 
-function renderProducts() {
+function renderProducts(filter = "") {
   productList.innerHTML = '';
-  products.forEach(product => {
-    const col = document.createElement('div');
-    col.className = 'col-md-3 mb-4';
+  products
+    .filter(p => p.name.toLowerCase().includes(filter.toLowerCase()))
+    .forEach(product => {
+      const col = document.createElement('div');
+      col.className = 'col-md-3 col-sm-6';
 
-    col.innerHTML = `
-      <div class="card h-100 text-center">
-        <div class="card-body">
-          <h5 class="card-title">${product.name}</h5>
-          <p class="card-text">Fiyat: ${product.price}₺</p>
-          <p class="card-text">Stok: ${product.stock}</p>
-          <button class="btn btn-success btn-buy" data-id="${product.id}">Sepete Ekle</button>
+      col.innerHTML = `
+        <div class="card product-card h-100">
+          <div class="card-body d-flex flex-column">
+            <h6 class="mb-2">${product.name}</h6>
+            <p class="mb-1">Fiyat: <strong>${product.price}₺</strong></p>
+            <p class="mb-2 text-muted">Stok: ${product.stock}</p>
+            <div class="mt-auto">
+              <button class="btn btn-buy" data-id="${product.id}">Sepete Ekle</button>
+            </div>
+          </div>
         </div>
-      </div>
-    `;
-    productList.appendChild(col);
-  });
-  attachEvents();
+      `;
+      productList.appendChild(col);
+    });
+  attachProductEvents();
   renderCart();
-  renderHistory();
 }
 
-// Sepet ve butonlar
-function attachEvents() {
+function attachProductEvents() {
   document.querySelectorAll('.btn-buy').forEach(btn => {
     btn.addEventListener('click', () => {
       const id = Number(btn.dataset.id);
       const product = products.find(p => p.id === id);
-      if(product.stock > 0) {
-        const cartItem = cart.find(p => p.id === id);
+      if(product && product.stock > 0) {
+        let cartItem = cart.find(p => p.id === id);
         if(cartItem) cartItem.quantity++;
         else cart.push({id: product.id, name: product.name, price: product.price, quantity:1});
         renderCart();
       } else {
-        alert('Stokta ürün kalmadı!');
+        showMessage("Stokta ürün kalmadı!");
       }
     });
   });
 }
 
-// Sepeti render
 function renderCart() {
   cartList.innerHTML = '';
   let total = 0;
@@ -106,11 +118,24 @@ function renderCart() {
     total += item.price * item.quantity;
     const li = document.createElement('li');
     li.className = 'list-group-item d-flex justify-content-between align-items-center';
-    li.innerHTML = `${item.name} x${item.quantity} <span>${item.price * item.quantity}₺</span> <button class="btn btn-danger btn-sm btn-remove" data-id="${item.id}">Sil</button>`;
+    li.innerHTML = `
+      <div>
+        <strong>${item.name}</strong> <small class="text-muted">x${item.quantity}</small>
+      </div>
+      <div class="d-flex align-items-center">
+        <span class="me-3">${item.price * item.quantity}₺</span>
+        <div class="btn-group" role="group" aria-label="Adet kontrolü">
+          <button class="btn btn-sm btn-outline-secondary btn-minus" data-id="${item.id}">-</button>
+          <button class="btn btn-sm btn-outline-secondary btn-plus" data-id="${item.id}">+</button>
+          <button class="btn btn-sm btn-danger btn-remove ms-2" data-id="${item.id}">Sil</button>
+        </div>
+      </div>
+    `;
     cartList.appendChild(li);
   });
   cartTotalEl.textContent = total + '₺';
 
+  // Buton eventleri
   document.querySelectorAll('.btn-remove').forEach(btn => {
     btn.addEventListener('click', () => {
       const id = Number(btn.dataset.id);
@@ -118,9 +143,25 @@ function renderCart() {
       renderCart();
     });
   });
+  document.querySelectorAll('.btn-plus').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = Number(btn.dataset.id);
+      const item = cart.find(p => p.id === id);
+      if(item) item.quantity++;
+      renderCart();
+    });
+  });
+  document.querySelectorAll('.btn-minus').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = Number(btn.dataset.id);
+      const item = cart.find(p => p.id === id);
+      if(item && item.quantity > 1) item.quantity--;
+      else cart = cart.filter(p => p.id !== id);
+      renderCart();
+    });
+  });
 }
 
-// İşlem geçmişini render
 function renderHistory() {
   historyList.innerHTML = '';
   history.forEach(h => {
@@ -131,42 +172,112 @@ function renderHistory() {
   });
 }
 
-// Satın alma
+function showMessage(msg) {
+  // Basit uyarı; istersen Bootstrap toast veya modal yaparım
+  alert(msg);
+}
+
+// -------------------------
+// Eventler
+// -------------------------
 checkoutBtn.addEventListener('click', () => {
-  let total = 0;
-  cart.forEach(item => total += item.price * item.quantity);
-  if(total > balance) { alert('Bakiye yetersiz!'); return; }
+  let total = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+  if(total === 0) { showMessage('Sepet boş!'); return; }
+  if(total > balance) { showMessage('Bakiye yetersiz!'); return; }
 
   cart.forEach(item => {
     const product = products.find(p => p.id === item.id);
     product.stock -= item.quantity;
-    history.push(`Satın alındı: ${item.name} x${item.quantity} - Toplam: ${item.price * item.quantity}₺`);
+    history.push(`Satın alındı: ${item.name} x${item.quantity} - ${item.price * item.quantity}₺`);
   });
   balance -= total;
   cart = [];
+  updateBalance();
   renderProducts();
+  renderCart();
+  renderHistory();
 });
 
-// Bakiye ekleme
+// Arama
+searchBtn.addEventListener('click', () => renderProducts(searchInput.value));
+searchInput.addEventListener('keyup', (e) => { if(e.key === "Enter") renderProducts(searchInput.value); });
+
+// Modal açma (bakiye ekle)
+openBalanceBtn.addEventListener('click', () => {
+  balanceModal.show();
+  // modal açıldığında kart numarasına fokus koy
+  setTimeout(()=> cardNumber.focus(), 200);
+});
+
+// -------------------------
+// Bakiye Ekleme Formu - Validasyon ve Kısıtlar
+// -------------------------
 addBalanceForm.addEventListener('submit', (e) => {
   e.preventDefault();
-  // Validasyon
-  if(!/^\d{16}$/.test(cardNumber.value)) { alert('Kart numarası 16 haneli sayı olmalı!'); return; }
-  if(!/^\d{2}\/\d{2}$/.test(cardExpiry.value)) { alert('Tarih MM/YY formatında olmalı!'); return; }
-  if(!/^\d{3}$/.test(cardCVV.value)) { alert('CVV 3 haneli sayı olmalı!'); return; }
-  if(!/^\d+$/.test(balanceAdd.value)) { alert('Bakiye sadece sayı olmalı!'); return; }
 
-  balance += Number(balanceAdd.value);
+  // Stringleri trimle
+  const cardNumVal = cardNumber.value.replace(/\s/g, '');
+  const expiryVal = cardExpiry.value.trim();
+  const cvvVal = cardCVV.value.trim();
+  const addVal = balanceAdd.value;
+
+  // Validasyonlar
+  if(!/^\d{16}$/.test(cardNumVal)) { showMessage('Kart numarası 16 rakam olmalı!'); return; }
+  if(!/^\d{2}\/\d{2}$/.test(expiryVal)) { showMessage('Tarih MM/YY formatında olmalı!'); return; }
+  if(!/^\d{3}$/.test(cvvVal)) { showMessage('CVV 3 rakam olmalı!'); return; }
+  if(!/^\d+$/.test(String(addVal)) || Number(addVal) <= 0) { showMessage('Geçerli bir bakiye gir!'); return; }
+
+  // Başarılıysa bakiye ekle
+  balance += Number(addVal);
   updateBalance();
-  cardNumber.value = cardExpiry.value = cardCVV.value = balanceAdd.value = '';
+
+  // form temizle
+  cardNumber.value = '';
+  cardExpiry.value = '';
+  cardCVV.value = '';
+  balanceAdd.value = '';
+
+  balanceModal.hide();
+  showMessage('Bakiye eklendi ✅');
 });
 
+// Giriş kısıtlamaları — sadece rakam ve max uzunluklar & expiry otomatik format
+cardNumber.addEventListener('input', (e) => {
+  // Yalnız rakam al, 16 ile sınırla
+  let v = e.target.value.replace(/\D/g, '').slice(0,16);
+  // opsiyonel: 4-4-4-4 gruplayabilirsin: v = v.replace(/(.{4})/g, '$1 ').trim();
+  e.target.value = v;
+});
+
+cardCVV.addEventListener('input', (e) => {
+  let v = e.target.value.replace(/\D/g, '').slice(0,3);
+  e.target.value = v;
+});
+
+cardExpiry.addEventListener('input', (e) => {
+  let v = e.target.value.replace(/\D/g, '').slice(0,4); // maksimum 4 rakam -> "MMYY"
+  if(v.length >= 3) {
+    v = v.slice(0,2) + '/' + v.slice(2);
+  }
+  e.target.value = v;
+});
+
+// Prevent non-digit keys for these inputs at keypress (extra layer)
+['card-number','card-cvv','card-expiry','balance-add'].forEach(id => {
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.addEventListener('keypress', (ev) => {
+    // allow control keys
+    if(ev.key.length > 1) return;
+    // only digits and for expiry allow slash if present already (we handle slash automatically)
+    if(!/[\d]/.test(ev.key)) ev.preventDefault();
+  });
+});
+
+// -------------------------
+// INIT
+// -------------------------
 renderProducts();
 updateBalance();
-
-// Otomatik tarih formatı MM/YY
-cardExpiry.addEventListener('input', () => {
-  let val = cardExpiry.value.replace(/\D/g,'');
-  if(val.length > 2) val = val.slice(0,2) + '/' + val.slice(2,4);
-  cardExpiry.value = val;
-});
+renderHistory();
+renderCart();
