@@ -15,7 +15,7 @@
     <div class="container">
       <a class="navbar-brand fw-bold" href="#">🛒 ZİGROSS</a>
 
-      <form class="d-flex mx-auto w-50" role="search">
+      <form class="d-flex mx-auto w-50" role="search" onsubmit="return false;">
         <input class="form-control me-2" id="search-input" type="search" placeholder="Ürün ara..." aria-label="Ara">
         <button class="btn btn-light" type="button" id="search-btn">Ara</button>
       </form>
@@ -48,6 +48,9 @@
           <div class="card-body">
             <h5 class="card-title mb-3">📜 İşlem Geçmişi</h5>
             <ul class="list-group list-group-flush" id="history-list"></ul>
+            <div class="mt-2 text-center">
+              <button class="btn btn-sm btn-outline-primary" id="history-toggle-btn" style="display:none;">Daha fazla</button>
+            </div>
           </div>
         </div>
       </div>

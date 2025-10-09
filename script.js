@@ -4,8 +4,7 @@
 let balance = 0;
 let cart = [];
 let history = [];
-let currentUser = null;
-let users = []; // kayıtlı kullanıcılar
+let historyExpanded = false;
 
 // Ürün listesi
 const products = [
@@ -56,6 +55,7 @@ const historyList = document.getElementById('history-list');
 const checkoutBtn = document.getElementById('checkout-btn');
 const searchInput = document.getElementById('search-input');
 const searchBtn = document.getElementById('search-btn');
+const historyToggleBtn = document.getElementById('history-toggle-btn');
 
 const openBalanceBtn = document.getElementById('open-balance-btn');
 const balanceModalEl = document.getElementById('balanceModal');
@@ -92,22 +92,34 @@ function updateBalance() {
 
 function renderProducts(filter = "") {
   productList.innerHTML = '';
-  const filtered = products.filter(p => p.name.toLowerCase().includes(filter.toLowerCase()));
+
+  // Eğer filter boş değilse: "startsWith" kuralı (örnek: "B" ile başlayan)
+  const f = filter.trim().toLowerCase();
+  const filtered = products.filter(p => {
+    if (!f) return true;
+    return p.name.toLowerCase().startsWith(f);
+  });
+
   if(filtered.length === 0){
     productList.innerHTML = `<p class="text-center fw-bold">Ürün bulunamadı.</p>`;
+    return;
   }
+
   filtered.forEach(product => {
     const col = document.createElement('div');
     col.className = 'col-md-3 col-sm-6 position-relative';
+
+    // Buton disable durumu: stock === 0
+    const disabledAttr = product.stock === 0 ? 'disabled' : '';
 
     col.innerHTML = `
       <div class="card product-card h-100">
         <div class="card-body d-flex flex-column">
           <h6 class="mb-2">${product.name}</h6>
           <p class="mb-1">Fiyat: <strong>${product.price}₺</strong></p>
-          <p class="mb-2 text-muted">Stok: ${product.stock}</p>
+          <p class="mb-2 text-muted">Stok: <span class="product-stock" data-id="${product.id}">${product.stock}</span></p>
           <div class="mt-auto">
-            <button class="btn btn-buy" data-id="${product.id}" ${product.stock===0?'disabled':''}>Sepete Ekle</button>
+            <button class="btn btn-buy" data-id="${product.id}" ${disabledAttr}>Sepete Ekle</button>
           </div>
         </div>
       </div>
@@ -130,12 +142,17 @@ function attachProductEvents() {
       const id = Number(btn.dataset.id);
       const product = products.find(p => p.id === id);
       if(product && product.stock > 0) {
+        // stoktan düş (rezervasyon)
+        product.stock -= 1;
+
         let cartItem = cart.find(p => p.id === id);
         if(cartItem) cartItem.quantity++;
         else cart.push({id: product.id, name: product.name, price: product.price, quantity:1});
-        renderCart();
+
+        renderProducts(searchInput.value);
       } else {
         showMessage("Ürün stokta kalmadı!");
+        renderProducts(searchInput.value);
       }
     });
   });
@@ -165,34 +182,75 @@ function renderCart() {
   });
   cartTotalEl.textContent = total + '₺';
 
+  // Buton eventleri
   document.querySelectorAll('.btn-remove').forEach(btn=>{
-    btn.addEventListener('click', ()=>{ cart = cart.filter(i=>i.id!==Number(btn.dataset.id)); renderCart(); });
-  });
-  document.querySelectorAll('.btn-plus').forEach(btn=>{
     btn.addEventListener('click', ()=>{
-      const item = cart.find(i=>i.id===Number(btn.dataset.id));
-      if(item) item.quantity++;
-      renderCart();
+      const id = Number(btn.dataset.id);
+      const item = cart.find(i=>i.id===id);
+      if(item){
+        // Silerken stoğu geri ver
+        const product = products.find(p=>p.id===id);
+        if(product) product.stock += item.quantity;
+      }
+      cart = cart.filter(i=>i.id!==id);
+      renderProducts(searchInput.value);
     });
   });
+
+  document.querySelectorAll('.btn-plus').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const id = Number(btn.dataset.id);
+      const item = cart.find(i=>i.id===id);
+      const product = products.find(p=>p.id===id);
+      if(!item || !product) return;
+      if(product.stock > 0){
+        item.quantity++;
+        product.stock -= 1;
+        renderProducts(searchInput.value);
+      } else {
+        showMessage('Stok yetersiz!');
+      }
+    });
+  });
+
   document.querySelectorAll('.btn-minus').forEach(btn=>{
     btn.addEventListener('click', ()=>{
-      const item = cart.find(i=>i.id===Number(btn.dataset.id));
-      if(item && item.quantity>1) item.quantity--;
-      else cart = cart.filter(i=>i.id!==Number(btn.dataset.id));
-      renderCart();
+      const id = Number(btn.dataset.id);
+      const item = cart.find(i=>i.id===id);
+      const product = products.find(p=>p.id===id);
+      if(!item) return;
+      if(item.quantity > 1){
+        item.quantity--;
+        if(product) product.stock += 1;
+      } else {
+        // quantity 1 ise sil ve stoğu geri ver
+        if(product) product.stock += item.quantity;
+        cart = cart.filter(i=>i.id!==id);
+      }
+      renderProducts(searchInput.value);
     });
   });
 }
 
 function renderHistory() {
   historyList.innerHTML = '';
-  history.forEach(h=>{
+
+  const toShow = historyExpanded ? history : history.slice(-5).reverse(); // son 5 kaydı göster (en son en üstte)
+  // Eğer expanded değilse, ters sırayla gösterip son 5'i alıyoruz; expanded ise tümünü ters sırada göster
+  toShow.forEach(h=>{
     const li = document.createElement('li');
     li.className='list-group-item';
     li.textContent=h;
     historyList.appendChild(li);
   });
+
+  // History toggle butonu görünürlüğü
+  if(history.length > 5){
+    historyToggleBtn.style.display = 'inline-block';
+    historyToggleBtn.textContent = historyExpanded ? 'Daha az' : 'Daha fazla';
+  } else {
+    historyToggleBtn.style.display = 'none';
+  }
 }
 
 // -------------------------
@@ -203,22 +261,31 @@ checkoutBtn.addEventListener('click', ()=>{
   if(total===0){ showMessage('Sepet boş!'); return; }
   if(total>balance){ showMessage('Bakiye yetersiz!'); return; }
 
+  // Satın alma: stok zaten sepete eklerken düşürüldü (rezervasyon), burada sadece geçmiş ve bakiye işle
   cart.forEach(item=>{
-    const product = products.find(p=>p.id===item.id);
-    product.stock -= item.quantity;
     history.push(`Satın alındı: ${item.name} x${item.quantity} - ${item.price*item.quantity}₺`);
   });
   balance -= total;
   cart = [];
   updateBalance();
-  renderProducts();
+  renderProducts(searchInput.value);
   renderCart();
   renderHistory();
+  showMessage('Satın alma başarılı ✅','success');
 });
 
-// Arama
+// Arama: dinamik, startsWith davranışı
+searchInput.addEventListener('input', ()=> {
+  renderProducts(searchInput.value);
+});
 searchBtn.addEventListener('click', ()=> renderProducts(searchInput.value));
 searchInput.addEventListener('keyup',(e)=>{ if(e.key==="Enter") renderProducts(searchInput.value); });
+
+// History toggle
+historyToggleBtn.addEventListener('click', ()=>{
+  historyExpanded = !historyExpanded;
+  renderHistory();
+});
 
 // Modal açma (bakiye)
 openBalanceBtn.addEventListener('click', ()=>{ balanceModal.show(); setTimeout(()=>cardNumber.focus(),200); });
